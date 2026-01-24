@@ -1,0 +1,27 @@
+{
+  "dataset_name": "Example Prediction Dataset",
+  "description": "Sample configuration for downloading a complete prediction dataset",
+  "files": [
+    {
+      "url": "https://example.com/train_data.csv",
+      "filename": "train_data.csv",
+      "checksum": "",
+      "checksum_algorithm": "sha256",
+      "description": "Training data"
+    },
+    {
+      "url": "https://example.com/test_data.csv",
+      "filename": "test_data.csv",
+      "checksum": "",
+      "checksum_algorithm": "sha256",
+      "description": "Test data"
+    },
+    {
+      "url": "https://example.com/validation_data.csv",
+      "filename": "validation_data.csv",
+      "checksum": "",
+      "checksum_algorithm": "sha256",
+      "description": "Validation data"
+    }
+  ]
+}
