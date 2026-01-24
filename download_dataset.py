@@ -95,16 +95,21 @@ class DatasetDownloader:
         
         for attempt in range(1, self.max_retries + 1):
             try:
-                # Check if file exists and has expected checksum
-                if filepath.exists() and expected_checksum:
-                    print(f"File already exists, verifying checksum...")
-                    actual_checksum = self.calculate_checksum(filepath, checksum_algorithm)
-                    if actual_checksum == expected_checksum:
-                        print(f"✓ File already downloaded and verified")
-                        return filepath
+                # Check if file exists
+                if filepath.exists():
+                    if expected_checksum:
+                        print(f"File already exists, verifying checksum...")
+                        actual_checksum = self.calculate_checksum(filepath, checksum_algorithm)
+                        if actual_checksum == expected_checksum:
+                            print(f"✓ File already downloaded and verified")
+                            return filepath
+                        else:
+                            print(f"✗ Existing file checksum mismatch, re-downloading...")
+                            filepath.unlink()
                     else:
-                        print(f"✗ Existing file checksum mismatch, re-downloading...")
-                        filepath.unlink()
+                        # No checksum provided, assume file is complete if it exists
+                        print(f"✓ File already exists (no checksum verification)")
+                        return filepath
                 
                 # Start fresh download or resume
                 headers = {}
@@ -122,9 +127,16 @@ class DatasetDownloader:
                 response.raise_for_status()
                 
                 # Get total size
-                total_size = int(response.headers.get('content-length', 0))
+                try:
+                    total_size = int(response.headers.get('content-length', 0))
+                except (ValueError, TypeError):
+                    total_size = 0
+                
                 if 'content-range' in response.headers:
-                    total_size = int(response.headers['content-range'].split('/')[-1])
+                    try:
+                        total_size = int(response.headers['content-range'].split('/')[-1])
+                    except (ValueError, TypeError, IndexError):
+                        pass  # Keep the previous total_size value
                 
                 # Download with progress bar
                 progress_bar = tqdm(
@@ -182,8 +194,6 @@ class DatasetDownloader:
                     if temp_filepath.exists():
                         temp_filepath.unlink()
                     raise
-        
-        raise Exception("Download failed")
     
     def download_dataset(self, config_path: str) -> Dict[str, Path]:
         """
@@ -222,10 +232,12 @@ class DatasetDownloader:
         for i, file_info in enumerate(config['files'], 1):
             print(f"\n[{i}/{len(config['files'])}] Processing file...")
             try:
+                # Filter out empty checksum strings
+                checksum = file_info.get('checksum') or None
                 filepath = self.download_file(
                     url=file_info['url'],
                     filename=file_info.get('filename'),
-                    expected_checksum=file_info.get('checksum'),
+                    expected_checksum=checksum,
                     checksum_algorithm=file_info.get('checksum_algorithm', 'sha256')
                 )
                 downloaded_files[file_info.get('filename', filepath.name)] = filepath
